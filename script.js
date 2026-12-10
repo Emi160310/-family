@@ -128,7 +128,6 @@ const demoNotice = document.getElementById("demoNotice");
 const nameField = document.getElementById("nameField");
 const loginTab = document.getElementById("loginTab");
 const signupTab = document.getElementById("signupTab");
-const guestBtn = document.getElementById("guestBtn");
 const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
 const cancelPasswordResetBtn = document.getElementById("cancelPasswordResetBtn");
 const logoutBtn = document.getElementById("logoutBtn");
@@ -145,6 +144,7 @@ let requests = JSON.parse(localStorage.getItem(STORAGE_KEYS.requests) || "[]");
 let accounts = JSON.parse(localStorage.getItem(STORAGE_KEYS.accounts) || "[]");
 let selectedCategory = "all";
 let isSignupMode = false;
+let currentUser = sessionStorage.getItem("cookingAppUser") || "";
 
 recipes = recipes.map((recipe) => {
   const seedRecipe = seedRecipes.find((item) => item.id === recipe.id);
@@ -166,6 +166,60 @@ function normalizeFavorites() {
       name: item.name || "家族"
     };
   });
+}
+
+function getUniqueFavoriteNames(recipeId) {
+  return [...new Set(
+    favorites
+      .filter((item) => item.recipeId === recipeId)
+      .map((item) => item.name)
+      .filter(Boolean)
+  )];
+}
+
+function getFamilyBadge(name) {
+  const value = String(name || "").trim();
+  const compact = value
+    .toLowerCase()
+    .replace(/[・\s]/g, "");
+
+  if (/^(お?父さん?|ちち|とうさん|パパ|ぱぱ|dad|father)$/.test(compact)) {
+    return { icon: "👨", label: value || "お父さん" };
+  }
+  if (/^(お?母さん?|はは|かあさん|ママ|まま|mom|mum|mother)$/.test(compact)) {
+    return { icon: "👩", label: value || "お母さん" };
+  }
+  if (/^(お?じいちゃん|お?じいさん|祖父|そふ|grandfather|grandpa)$/.test(compact)) {
+    return { icon: "👴", label: value || "おじいさん" };
+  }
+  if (/^(お?ばあちゃん|お?ばあさん|祖母|そぼ|grandmother|grandma)$/.test(compact)) {
+    return { icon: "👵", label: value || "おばあさん" };
+  }
+  if (/^(兄|お兄さん|あに|おにいさん|brother|おとうとさん)$/.test(compact)) {
+    return { icon: "🧑", label: value || "お兄さん" };
+  }
+  if (/^(姉|お姉さん|あね|おねえさん|sister|いもうとさん)$/.test(compact)) {
+    return { icon: "👧", label: value || "お姉さん" };
+  }
+  if (/^(息子|むすこ|son|男の子|おとこのこ)$/.test(compact)) {
+    return { icon: "🧒", label: value || "息子" };
+  }
+  if (/^(娘|むすめ|daughter|女の子|おんなのこ)$/.test(compact)) {
+    return { icon: "👧", label: value || "娘" };
+  }
+  return { icon: "👥", label: value || "家族" };
+}
+
+function renderFamilyBadges(names) {
+  return [...new Set(names)].map((name) => {
+    const badge = getFamilyBadge(name);
+    return `
+      <span class="family-badge" title="${badge.label}">
+        <span class="family-mark" aria-hidden="true">${badge.icon}</span>
+        <span class="family-name">${badge.label}</span>
+      </span>
+    `;
+  }).join("");
 }
 
 function saveRecipes() {
@@ -225,7 +279,8 @@ function renderFavorites() {
         <li>
           <strong>${recipe.icon} ${recipe.title}</strong><br />
           ${recipe.category} / ${recipe.time}<br />
-          <span class="favorite-owner">いいね: ${names.join("、")}</span>
+          <span class="favorite-owner">いいね:</span>
+          <span class="favorite-owner-badges">${renderFamilyBadges(names)}</span>
         </li>
       `
     )
@@ -304,6 +359,7 @@ function renderRecipes() {
     const time = card.querySelector(".cook-time");
     const difficulty = card.querySelector(".difficulty");
     const favoriteBtn = card.querySelector(".favorite-btn");
+    const recipeFavorites = card.querySelector(".recipe-favorites");
     const editBtn = card.querySelector(".edit-btn");
     const deleteBtn = card.querySelector(".delete-btn");
 
@@ -321,31 +377,35 @@ function renderRecipes() {
     time.textContent = recipe.time;
     difficulty.textContent = `難易度: ${recipe.difficulty}`;
 
-    const myFavoriteEntries = favorites.filter((item) => item.recipeId === recipe.id);
-    if (myFavoriteEntries.length) {
+    const ownerNames = getUniqueFavoriteNames(recipe.id);
+    const hasMyFavorite = ownerNames.includes(currentUser);
+    if (hasMyFavorite) {
       favoriteBtn.classList.add("active");
       favoriteBtn.textContent = "♥";
     } else {
       favoriteBtn.textContent = "♡";
     }
 
-    favoriteBtn.addEventListener("click", () => {
-      const hasFavorite = favorites.some((item) => item.recipeId === recipe.id);
+    recipeFavorites.innerHTML = ownerNames.length
+      ? `<span class="favorite-summary">♥ ${ownerNames.length}人がいいね</span>
+         <span class="favorite-names">${renderFamilyBadges(ownerNames)}</span>`
+      : '<span class="favorite-summary favorite-summary-empty">まだいいねがありません</span>';
 
-      if (hasFavorite) {
-        favorites = favorites.filter((item) => item.recipeId !== recipe.id);
-        saveFavorites();
-        renderFavorites();
-        renderRecipes();
-        return;
+    favoriteBtn.addEventListener("click", () => {
+      const safeName = currentUser.trim() || "ゲスト";
+      const existingIndex = favorites.findIndex(
+        (item) => item.recipeId === recipe.id && item.name === safeName
+      );
+
+      if (existingIndex >= 0) {
+        favorites.splice(existingIndex, 1);
+      } else {
+        favorites.push({ recipeId: recipe.id, name: safeName });
       }
 
-      const favoriteTarget = recipe;
-      favoriteNameInput.value = "";
-      favoriteForm.dataset.recipeId = String(favoriteTarget.id);
-      favoriteModal.classList.remove("hidden");
-      favoriteModal.setAttribute("aria-hidden", "false");
-      favoriteNameInput.focus();
+      saveFavorites();
+      renderFavorites();
+      renderRecipes();
     });
 
     card.querySelector(".mini-btn").addEventListener("click", () => {
@@ -448,7 +508,7 @@ function openDetailModal(recipe) {
       <p class="detail-text instructions-text">${instructions}</p>
     </section>
     <div class="detail-meta">
-      <span class="detail-chip">いいね: ${owners.length ? owners.join("、") : "まだなし"}</span>
+      <span class="detail-chip">いいね: ${owners.length ? renderFamilyBadges(owners) : "まだなし"}</span>
     </div>
   `;
 
@@ -531,13 +591,16 @@ function renderDetailIngredients(recipe, servings) {
 }
 
 function enterApp(name) {
+  currentUser = name;
   sessionStorage.setItem("cookingAppUser", name);
   signedInUser.textContent = `${name} さん`;
   authScreen.hidden = true;
   appShell.hidden = false;
+  renderRecipes();
 }
 
 function showAuthScreen() {
+  currentUser = "";
   sessionStorage.removeItem("cookingAppUser");
   appShell.hidden = true;
   authScreen.hidden = false;
@@ -576,7 +639,6 @@ function showAuthPanel(panel) {
   passwordResetPanel.hidden = panel !== "reset";
   recoveryCodePanel.hidden = panel !== "recovery";
   demoNotice.hidden = panel !== "form";
-  guestBtn.hidden = panel !== "form";
   authMessage.textContent = "";
   passwordResetMessage.textContent = "";
 }
@@ -701,7 +763,6 @@ passwordResetForm.addEventListener("submit", async (event) => {
 
 loginTab.addEventListener("click", () => setAuthMode(false));
 signupTab.addEventListener("click", () => setAuthMode(true));
-guestBtn.addEventListener("click", () => enterApp("ゲスト"));
 logoutBtn.addEventListener("click", showAuthScreen);
 
 authForm.addEventListener("submit", async (event) => {
@@ -920,7 +981,9 @@ renderFavorites();
 renderRequests();
 renderRecipes();
 
-const currentUser = sessionStorage.getItem("cookingAppUser");
-if (currentUser) {
-  enterApp(currentUser);
+const savedUser = sessionStorage.getItem("cookingAppUser");
+if (savedUser && !/^(ゲスト|guest)$/i.test(savedUser.trim())) {
+  enterApp(savedUser);
+} else if (savedUser) {
+  sessionStorage.removeItem("cookingAppUser");
 }

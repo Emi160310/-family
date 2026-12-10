@@ -94,15 +94,17 @@
           <span aria-hidden="true">💡</span>
           <p>このブラウザーだけで使うデモ登録です。復旧コードも安全な場所に保管してください。</p>
         </div>
-        <button id="guestBtn" class="guest-btn" type="button">ログインせずに試す →</button>
       </section>
     </main>
 
     <div id="appShell" class="app-shell" hidden>
       <header class="topbar">
-        <div>
-          <p class="eyebrow">毎日の食卓を楽しく</p>
-          <h1>クッキングアプリ</h1>
+        <div class="topbar-brand">
+          <span class="topbar-logo" aria-hidden="true">🍳</span>
+          <div>
+            <p class="eyebrow">毎日の食卓を楽しく</p>
+            <h1>クッキングアプリ</h1>
+          </div>
         </div>
         <div class="header-actions">
           <span id="signedInUser" class="signed-in-user"></span>
@@ -112,9 +114,16 @@
         </div>
       </header>
 
+      <nav class="mobile-section-nav" aria-label="ページ内メニュー">
+        <a href="#recommendedSection"><span aria-hidden="true">✨</span>おすすめ</a>
+        <a href="#recipeSection"><span aria-hidden="true">🍳</span>レシピ</a>
+        <a href="#favoriteSection"><span aria-hidden="true">♥</span>好きな料理</a>
+        <a href="#requestSection"><span aria-hidden="true">💬</span>リクエスト</a>
+      </nav>
+
       <main class="content-layout">
         <div class="main-panel">
-          <section class="hero-card">
+          <section id="recommendedSection" class="hero-card">
             <div class="hero-copy">
               <span class="tag">季節のおすすめ</span>
               <h2>家族が喜ぶ一皿</h2>
@@ -152,7 +161,7 @@
             </div>
           </section>
 
-          <section class="results-header">
+          <section id="recipeSection" class="results-header">
             <h3>レシピ一覧</h3>
             <span id="resultCount">0件</span>
           </section>
@@ -161,7 +170,7 @@
         </div>
 
         <aside class="side-panel">
-          <section class="panel-card">
+          <section id="favoriteSection" class="panel-card">
             <div class="panel-header">
               <h4>家族の好きな料理</h4>
               <span id="favoriteBadge" class="badge">0</span>
@@ -169,7 +178,7 @@
             <ul id="favoriteList" class="mini-list"></ul>
           </section>
 
-          <section class="panel-card">
+          <section id="requestSection" class="panel-card">
             <div class="panel-header">
               <h4>リクエストボード</h4>
             </div>
@@ -196,6 +205,7 @@
           </div>
           <h4 class="recipe-title"></h4>
           <p class="recipe-description"></p>
+          <div class="recipe-favorites" aria-label="いいねした家族"></div>
           <div class="detail-row">
             <span class="difficulty"></span>
             <div class="card-actions">
