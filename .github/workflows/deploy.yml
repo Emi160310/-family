@@ -8,7 +8,6 @@ on:
       - index.html
       - script.js
       - styles.css
-      - .github/workflows/deploy.yml
   workflow_dispatch:
 
 permissions:
@@ -18,6 +17,9 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      S3_BUCKET: student-2404496-cooking-app-sitebucket397a1860-7tae9dbttiui
+      CLOUDFRONT_DISTRIBUTION_ID: E1YQEYJA4J2G25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -25,12 +27,12 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: arn:aws:iam::897722665268:role/student-2404496-github
           aws-region: ap-northeast-1
 
       - name: Upload app files to S3
         run: |
-          aws s3 sync . "s3://${{ vars.S3_BUCKET }}" \
+          aws s3 sync . "s3://${S3_BUCKET}" \
             --exclude "*" \
             --include "index.html" \
             --include "script.js" \
@@ -39,5 +41,5 @@ jobs:
       - name: Invalidate CloudFront cache
         run: |
           aws cloudfront create-invalidation \
-            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
             --paths "/*"
