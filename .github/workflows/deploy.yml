@@ -8,6 +8,7 @@ on:
       - index.html
       - script.js
       - styles.css
+      - .github/workflows/deploy.yml
   workflow_dispatch:
 
 permissions:
